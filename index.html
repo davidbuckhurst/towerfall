@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026 Championship</title>
+<meta name="description" content="A dark arcade-style championship page with a live countdown to the 2026 Championship, North vs South, at 9pm on 31 December. Below it, ten cartoon-style archer portraits are listed down the page, with the player who picked each selected one, followed by a list of previous winners. Looks like a game's character select screen or a tournament poster.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Silkscreen:wght@700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#000;--ink:#f1eefc;--dim:#a9a5c4;--north:#5fb3ff;--south:#ff5f6d;--gold:#ffd166}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:700 17px/1.55 system-ui,sans-serif;overflow-x:clip}
+h1,h2,.vs,.player,#clock b,#done,.winners .team{font-family:"Baloo 2",system-ui,sans-serif;font-weight:800}
+.pix{font-family:Silkscreen,monospace;font-weight:700}
+main{max-width:900px;margin:0 auto;padding:0 16px 64px}
+section{padding:48px 0 0}
+h2{font-size:clamp(32px,6vw,46px);line-height:1.05;margin:0 0 24px;text-align:center}
+
+/* countdown */
+.hero{text-align:center;padding-top:56px}
+.hero h1{font-size:clamp(40px,9vw,76px);line-height:1;margin:0;color:var(--gold)}
+.vs{font-size:clamp(26px,5vw,42px);line-height:1.1;margin:12px 0 28px}
+.vs .n{color:var(--north)}.vs .s{color:var(--south)}.vs i{font-style:normal;color:var(--dim);margin:0 .35em}
+#clock{display:flex;justify-content:center;gap:clamp(8px,2.5vw,18px)}
+#clock div{flex:1 1 0;max-width:150px;background:#0d0b16;border:2px solid #2c2648;border-radius:16px;padding:14px 4px 10px}
+#clock b{display:block;font-size:clamp(34px,8vw,62px);line-height:1;font-variant-numeric:tabular-nums}
+#clock span{font-size:13px;color:var(--dim)}
+#done{display:none;font-size:clamp(32px,7vw,54px);line-height:1;color:var(--gold)}
+
+/* players */
+.roster{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);align-items:center;gap:clamp(12px,4vw,40px)}
+.row img{display:block;width:100%;height:auto}
+.archer{font-size:clamp(14px,2.6vw,20px);line-height:1.2;margin:0 0 6px}
+.archer.solo{font-size:clamp(18px,3.6vw,28px)}
+.player{font-size:clamp(38px,8vw,66px);line-height:1;margin:0}
+.side{display:inline-block;margin:10px 0 0;padding:4px 14px 2px;border-radius:999px;font:800 clamp(16px,2.6vw,20px)/1.3 "Baloo 2",system-ui,sans-serif}
+.side.north{background:var(--north);color:#04121f}.side.south{background:var(--south);color:#1f0408}
+
+/* winners */
+.winners{list-style:none;margin:0 auto;padding:0;max-width:460px;display:grid;gap:12px}
+.winners li{display:flex;justify-content:space-between;align-items:baseline;background:#0d0b16;border:2px solid #2c2648;border-radius:16px;padding:14px 22px}
+.winners .yr{font-size:20px;color:var(--dim)}
+.winners .team{font-size:32px;line-height:1;color:var(--north)}
+</style>
+</head>
+<body>
+<main>
+<section class="hero" aria-label="Countdown">
+  <h1>2026 Championship</h1>
+  <p class="vs"><span class="n">North</span><i>vs</i><span class="s">South</span></p>
+  <div id="clock" role="timer" aria-live="off">
+    <div><b id="d">–</b><span>days</span></div>
+    <div><b id="h">–</b><span>hours</span></div>
+    <div><b id="m">–</b><span>minutes</span></div>
+    <div><b id="s">–</b><span>seconds</span></div>
+  </div>
+  <p id="done">Game on!</p>
+</section>
+
+<section aria-labelledby="sel">
+  <h2 id="sel">Players Selected</h2>
+  <div class="roster" id="roster"></div>
+</section>
+
+<section aria-labelledby="win">
+  <h2 id="win">Previous winners</h2>
+  <ul class="winners" id="winners"></ul>
+</section>
+</main>
+
+<script>
+{
+  const players = [
+    {img: "images/tenacious-traveler.webp", archer: "Tenacious Traveler", colour: "#8fb4ff", player: "Michael", team: "North"},
+    {img: "images/prancing-puppet.webp", archer: "Prancing Puppet", colour: "#55efe0", player: "David", team: "North"},
+    {img: "images/ancient-exile.webp", archer: "Ancient Exile", colour: "#c4e2ff", player: "Jonathan", team: "North"},
+    {img: "images/vigilante-thief.webp", archer: "Vigilante Thief", colour: "#9bea3f"},
+    {img: "images/last-of-the-order.webp", archer: "Last of the Order", colour: "#5aa9ff"},
+    {img: "images/assassin-prince.webp", archer: "Assassin Prince", colour: "#f08cf0"},
+    {img: "images/turncloak-soldier.webp", archer: "Turncloak Soldier", colour: "#f2d38a"},
+    {img: "images/forgotten-master.webp", archer: "Forgotten Master", colour: "#f2ee6a"},
+    {img: "images/vicious-vessel.webp", archer: "Vicious Vessel", colour: "#8c80ff"},
+    {img: "images/vainglorious-ghoul.webp", archer: "Vainglorious Ghoul", colour: "#ff5a5a"},
+  ];
+  const winners = [{yr: 2024, team: "North"}, {yr: 2025, team: "North"}];
+
+  document.getElementById("roster").innerHTML = players.map(p => `
+    <div class="row">
+      <img src="${p.img}" alt="${p.archer}, cartoon portrait" width="600" height="648">
+      <div>
+        <p class="archer pix${p.player ? "" : " solo"}" style="color:${p.colour}">${p.archer}</p>
+        ${p.player ? `<p class="player">${p.player}</p>` : ""}
+        ${p.team ? `<span class="side ${p.team.toLowerCase()}">${p.team}</span>` : ""}
+      </div>
+    </div>`).join("");
+
+  document.getElementById("winners").innerHTML = winners.map(w =>
+    `<li><span class="yr pix">${w.yr}</span><span class="team">${w.team}</span></li>`).join("");
+
+  // 9pm UK time on 31 Dec 2026 (GMT, so 21:00 UTC)
+  const target = Date.UTC(2026, 11, 31, 21, 0, 0);
+  const el = id => document.getElementById(id);
+  const pad = n => String(n).padStart(2, "0");
+  let timer;
+  const tick = () => {
+    let left = Math.max(0, Math.floor((target - Date.now()) / 1000));
+    if (left === 0) {
+      el("clock").style.display = "none";
+      el("done").style.display = "block";
+      clearInterval(timer);
+      return;
+    }
+    el("d").textContent = Math.floor(left / 86400);
+    el("h").textContent = pad(Math.floor(left % 86400 / 3600));
+    el("m").textContent = pad(Math.floor(left % 3600 / 60));
+    el("s").textContent = pad(left % 60);
+  };
+  tick();
+  timer = setInterval(tick, 1000);
+}
+</script>
+</body>
+</html>
